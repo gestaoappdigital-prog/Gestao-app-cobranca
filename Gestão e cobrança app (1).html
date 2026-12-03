@@ -1,0 +1,1987 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestão e cobrança app — Controle Financeiro, Estoque &amp; Cobrança Rápida</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up { animation: fadeSlideUp 0.25s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-emerald-100 selection:text-emerald-950 min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container (substitui alert/confirm) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+  <!-- CABEÇALHO SUPERIOR -->
+  <header class="sticky top-0 z-40 bg-slate-950/95 backdrop-blur border-b border-slate-800 text-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 min-h-16 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Marca -->
+      <button type="button" id="brand-home-btn" class="flex items-center gap-3 text-left group cursor-pointer">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 text-slate-950 font-black text-xl flex items-center justify-center shadow-lg shadow-emerald-500/25 group-hover:scale-105 transition">
+          $
+        </div>
+        <div>
+          <div class="font-extrabold text-base sm:text-lg tracking-tight text-white leading-tight">
+            Gestão e cobrança app
+          </div>
+          <div class="text-[11px] text-emerald-400 font-medium">
+            Pix Direto • Estoque • WhatsApp 1-Clique
+          </div>
+        </div>
+      </button>
+
+      <!-- Navegação & Status da Conta -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <button type="button" id="nav-tutorial-btn" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-200 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 transition cursor-pointer">
+          📖 Tutorial
+        </button>
+        <button type="button" id="nav-socials-btn" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-200 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 transition cursor-pointer">
+          🌐 Redes Sociais
+        </button>
+
+        <!-- Área Deslogada -->
+        <div id="header-guest-actions" class="flex flex-wrap items-center gap-2">
+          <button type="button" id="header-demo-btn" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-400/30 transition cursor-pointer">
+            Testar Demo
+          </button>
+          <button type="button" id="header-login-btn" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 transition cursor-pointer">
+            Entrar
+          </button>
+          <button type="button" id="header-signup-btn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-300 shadow-md shadow-emerald-500/20 transition cursor-pointer">
+            Criar Conta • R$ 29,90
+          </button>
+        </div>
+
+        <!-- Área Logada (Dinâmica: Antes vs Depois do Pagamento) -->
+        <div id="header-user-actions" class="hidden flex flex-wrap items-center gap-2.5">
+          <!-- Exibido ANTES de pagar -->
+          <div id="header-unpaid-box" class="hidden flex flex-wrap items-center gap-2 bg-slate-900 border border-amber-500/40 rounded-xl px-3 py-1.5">
+            <div class="text-right">
+              <div id="header-unpaid-name" class="text-xs font-bold text-white leading-tight">Titular</div>
+              <div id="header-unpaid-company" class="text-[11px] text-slate-400 leading-tight">Empresa</div>
+            </div>
+            <button type="button" id="header-activate-btn" class="px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-950 bg-amber-400 hover:bg-amber-300 shadow-sm transition cursor-pointer animate-pulse">
+              Ativar Plano • R$ 29,90
+            </button>
+          </div>
+
+          <!-- Exibido DEPOIS de pagar -->
+          <div id="header-active-plan-box" class="hidden flex flex-wrap items-center gap-2.5 bg-emerald-950/90 border border-emerald-500/50 rounded-xl px-3.5 py-1.5 shadow-sm">
+            <div class="flex items-center gap-2">
+              <span id="header-plan-status-pill" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-400 text-slate-950">
+                Plano Ativo
+              </span>
+              <div class="text-left">
+                <div class="text-xs font-bold text-white leading-tight">
+                  <span id="header-active-name">Titular</span>
+                  <span class="text-emerald-400 font-normal"> • </span>
+                  <span id="header-active-company" class="text-emerald-200 font-semibold">Empresa</span>
+                </div>
+                <div id="header-active-due" class="text-[11px] font-mono font-semibold text-emerald-300 leading-tight mt-0.5">
+                  Próximo vencimento: --/--/----
+                </div>
+              </div>
+            </div>
+            <button type="button" id="header-renew-btn" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-950 bg-amber-400 hover:bg-amber-300 transition cursor-pointer">
+              Renovar
+            </button>
+          </div>
+
+          <button type="button" id="header-logout-btn" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-300 bg-rose-950/50 hover:bg-rose-900/60 border border-rose-800/60 transition cursor-pointer">
+            Sair
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: LANDING PAGE (QUANDO DESLOGADO)                               -->
+  <!-- ===================================================================== -->
+  <main id="landing-view" class="flex-1">
+    <!-- Hero Section -->
+    <section class="relative overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-slate-900 text-white pt-14 pb-20 px-4 sm:px-6 border-b border-slate-800">
+      <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(16,185,129,0.18),transparent_55%)] pointer-events-none"></div>
+      <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center relative z-10">
+        <!-- Texto Principal -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            <span>100% em Reais (R$) • Sem intermediários no seu dinheiro</span>
+          </div>
+
+          <h1 class="text-3xl sm:text-5xl font-black tracking-tight leading-[1.12] text-white">
+            Controle Financeiro, Estoque &amp; <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 to-teal-300">Cobrança Rápida</span>
+          </h1>
+
+          <p class="text-base sm:text-xl text-slate-300 max-w-2xl leading-relaxed">
+            Cobre seus clientes com agilidade e receba direto no seu Pix. Organize parcelas, controle estoque e envie cobranças profissionais no WhatsApp em 1 clique.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <button type="button" id="hero-demo-btn" class="px-5 py-3.5 rounded-2xl text-sm font-extrabold text-slate-950 bg-amber-400 hover:bg-amber-300 shadow-lg shadow-amber-500/20 active:scale-[0.99] transition cursor-pointer">
+              ⚡ Testar Conta Demo Agora
+            </button>
+            <button type="button" id="hero-signup-btn" class="px-5 py-3.5 rounded-2xl text-sm font-extrabold text-slate-950 bg-emerald-400 hover:bg-emerald-300 shadow-lg shadow-emerald-500/25 active:scale-[0.99] transition cursor-pointer">
+              Criar Conta e Ativar (R$ 29,90)
+            </button>
+            <button type="button" id="hero-login-btn" class="px-5 py-3.5 rounded-2xl text-sm font-bold text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 transition cursor-pointer">
+              Entrar
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-4 pt-4 border-t border-slate-800/90 max-w-lg text-xs">
+            <div>
+              <div class="text-lg font-extrabold text-emerald-400">0% Taxa</div>
+              <div class="text-slate-400">Direto no seu Pix</div>
+            </div>
+            <div>
+              <div class="text-lg font-extrabold text-white">1 Clique</div>
+              <div class="text-slate-400">Cobrança WhatsApp</div>
+            </div>
+            <div>
+              <div class="text-lg font-extrabold text-amber-300">2x a 12x</div>
+              <div class="text-slate-400">Parcial &amp; Parcelado</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card do Plano R$ 29,90 / mês -->
+        <div class="lg:col-span-5">
+          <div class="bg-slate-900/95 border-2 border-emerald-500/60 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-emerald-950/60 space-y-6 relative">
+            <div class="absolute -top-3.5 right-6 px-3.5 py-1 rounded-full bg-emerald-400 text-slate-950 text-xs font-black uppercase tracking-wider shadow">
+              Acesso Ilimitado
+            </div>
+
+            <div>
+              <h2 class="text-xl font-extrabold text-white">Acesso Completo — R$ 29,90 / mês</h2>
+              <p class="text-xs sm:text-sm text-emerald-300 mt-1.5 font-medium">
+                Sem taxas sobre suas vendas. O dinheiro dos seus clientes cai direto na sua conta.
+              </p>
+            </div>
+
+            <div class="flex items-baseline gap-1.5 border-y border-slate-800 py-4">
+              <span class="text-sm text-slate-400 font-semibold">R$</span>
+              <span class="text-4xl sm:text-5xl font-black text-white tracking-tight">29,90</span>
+              <span class="text-sm text-slate-400 font-medium">/ mês</span>
+            </div>
+
+            <ul class="space-y-3 text-xs sm:text-sm text-slate-200">
+              <li class="flex items-center gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold shrink-0">✓</span>
+                <span>Chave Pix ou Link de Pagamento Próprio na cobrança</span>
+              </li>
+              <li class="flex items-center gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold shrink-0">✓</span>
+                <span>Cobrança em 1 clique no WhatsApp com cálculo de saldo</span>
+              </li>
+              <li class="flex items-center gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold shrink-0">✓</span>
+                <span>Controle de entrada, pagamento parcial e parcelamento (2x, 3x, Nx)</span>
+              </li>
+              <li class="flex items-center gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold shrink-0">✓</span>
+                <span>Catálogo de Serviços/Produtos com estoque, lucro e página do cliente</span>
+              </li>
+              <li class="flex items-center gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold shrink-0">✓</span>
+                <span>Disparador de ofertas e promoções para clientes cadastrados</span>
+              </li>
+            </ul>
+
+            <button type="button" id="card-pay-now-btn" class="w-full py-3.5 px-5 rounded-2xl text-sm font-black text-slate-950 bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 shadow-lg shadow-emerald-500/25 active:scale-[0.99] transition cursor-pointer">
+              Pagar R$ 29,90 Agora
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pré-visualização Interativa do Sistema (3 Abas) -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 py-16 space-y-8">
+      <div class="text-center max-w-3xl mx-auto space-y-2.5">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">
+          Conheça por dentro
+        </span>
+        <h2 class="text-2xl sm:text-4xl font-black tracking-tight text-slate-900">
+          Pré-visualização Interativa do Sistema
+        </h2>
+        <p class="text-sm sm:text-base text-slate-600">
+          Clique nas abas abaixo para experimentar como funciona o painel, a mensagem no WhatsApp e o link público de vendas.
+        </p>
+      </div>
+
+      <!-- Botões das 3 Abas -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-200/80 p-2 rounded-2xl">
+        <button type="button" data-preview-tab="1" class="preview-tab-btn py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-slate-900 shadow-sm text-left transition cursor-pointer">
+          1. Painel Financeiro
+        </button>
+        <button type="button" data-preview-tab="2" class="preview-tab-btn py-3 px-4 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 text-left transition cursor-pointer">
+          2. Cobrança 1-Clique no WhatsApp
+        </button>
+        <button type="button" data-preview-tab="3" class="preview-tab-btn py-3 px-4 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 text-left transition cursor-pointer">
+          3. Serviços, Produtos, Estoque &amp; Link Público
+        </button>
+      </div>
+
+      <!-- Conteúdo das Abas de Pré-visualização -->
+      <div class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xl shadow-slate-200/60">
+        <!-- Aba 1: Painel Financeiro -->
+        <div id="preview-tab-content-1" class="space-y-6 animate-fade-up">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <h3 class="text-lg font-extrabold text-slate-900">Resumo Financeiro &amp; Parcelas em Tempo Real</h3>
+              <p class="text-xs text-slate-500">Simule um recebimento parcial abaixo para ver os indicadores atualizando na hora:</p>
+            </div>
+            <button type="button" id="sim-partial-btn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition cursor-pointer">
+              + Simular Entrada de R$ 150,00
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+              <div class="text-xs font-bold uppercase text-emerald-800">Total Recebido</div>
+              <div id="sim-kpi-received" class="text-2xl font-black font-mono text-emerald-950 mt-1">R$ 1.850,00</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200">
+              <div class="text-xs font-bold uppercase text-amber-800">A Receber / Pendente</div>
+              <div id="sim-kpi-pending" class="text-2xl font-black font-mono text-amber-950 mt-1">R$ 640,00</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-100 border border-slate-200">
+              <div class="text-xs font-bold uppercase text-slate-600">Status da Assinatura</div>
+              <div class="text-sm font-extrabold text-emerald-700 mt-1.5">Plano Ativo • Vence em +30 dias</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Aba 2: Cobrança 1-Clique no WhatsApp -->
+        <div id="preview-tab-content-2" class="hidden space-y-5 animate-fade-up">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+            <div class="space-y-3">
+              <h3 class="text-lg font-extrabold text-slate-900">Mensagem Pronta com Saldo &amp; Chave Pix</h3>
+              <p class="text-xs sm:text-sm text-slate-600">
+                Altere o valor já pago para ver como o sistema calcula automaticamente o saldo restante na mensagem do cliente:
+              </p>
+              <div class="flex items-center gap-3">
+                <label class="text-xs font-bold text-slate-700">Entrada já paga (R$):</label>
+                <input id="sim-wpp-paid-input" type="number" min="0" max="450" step="10" value="150" class="w-28 px-3 py-1.5 rounded-xl border border-slate-300 font-mono text-sm font-bold" />
+              </div>
+            </div>
+            <div class="p-4 rounded-2xl bg-emerald-950 text-emerald-50 font-mono text-xs leading-relaxed whitespace-pre-line border border-emerald-800" id="sim-wpp-message-box">
+            </div>
+          </div>
+        </div>
+
+        <!-- Aba 3: Serviços, Produtos, Estoque & Link Público -->
+        <div id="preview-tab-content-3" class="hidden space-y-5 animate-fade-up">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+            <div class="p-4 rounded-2xl bg-slate-900 text-white space-y-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-slate-950 uppercase">Visão Interna (Só Você Vê)</span>
+              <div class="text-base font-bold">Kit Manutenção Preventiva + Peça</div>
+              <div class="grid grid-cols-3 gap-2 pt-2 text-xs font-mono">
+                <div class="p-2 rounded-lg bg-slate-800">Venda: <strong>R$ 280,00</strong></div>
+                <div class="p-2 rounded-lg bg-slate-800 text-rose-300">Custo: <strong>R$ 110,00</strong></div>
+                <div class="p-2 rounded-lg bg-emerald-900/70 text-emerald-300">Lucro: <strong>R$ 170,00</strong></div>
+              </div>
+            </div>
+            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white uppercase">Página Pública do Cliente (Custo Oculto)</span>
+              <div class="text-base font-extrabold text-slate-900">Kit Manutenção Preventiva + Peça</div>
+              <p class="text-xs text-slate-600">O cliente vê apenas o preço final (R$ 280,00), copia sua chave Pix e confirma o pedido no WhatsApp.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-6 mt-6 border-t border-slate-100 flex justify-end">
+          <button type="button" id="preview-open-full-btn" class="px-5 py-2.5 rounded-xl text-sm font-extrabold text-white bg-slate-900 hover:bg-slate-800 transition cursor-pointer">
+            Abrir Painel Completo →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seção Segmentos & Profissões Compatíveis -->
+    <section class="bg-white border-y border-slate-200 py-16 px-4 sm:px-6">
+      <div class="max-w-7xl mx-auto space-y-8">
+        <div class="text-center max-w-3xl mx-auto space-y-2">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-600 bg-slate-100 px-3 py-1 rounded-full">
+            Feito para quem presta serviços ou vende produtos
+          </span>
+          <h2 class="text-2xl sm:text-4xl font-black tracking-tight text-slate-900">
+            Segmentos &amp; Profissões Compatíveis
+          </h2>
+          <p class="text-sm text-slate-600">
+            Filtre por área de atuação para ver exemplos de uso no dia a dia:
+          </p>
+        </div>
+
+        <!-- Filtros por Categoria -->
+        <div id="segment-filters" class="flex flex-wrap items-center justify-center gap-2">
+          <button type="button" data-seg="ALL" class="seg-filter-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-900 text-white cursor-pointer">Todas as Áreas (7)</button>
+          <button type="button" data-seg="TECNICOS" class="seg-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Técnicos &amp; Manutenção</button>
+          <button type="button" data-seg="BELEZA" class="seg-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Beleza &amp; Estética</button>
+          <button type="button" data-seg="SAUDE" class="seg-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Saúde &amp; Esportes</button>
+          <button type="button" data-seg="EDUCACAO" class="seg-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Educação &amp; Consultoria</button>
+          <button type="button" data-seg="COMERCIO" class="seg-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Comércio &amp; Alimentação</button>
+          <button type="button" data-seg="DIGITAIS" class="seg-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Digitais &amp; Eventos</button>
+          <button type="button" data-seg="TRANSPORTE" class="seg-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Transporte &amp; Locação</button>
+        </div>
+
+        <!-- Grid de Cards de Segmentos -->
+        <div id="segments-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Chamada Final -->
+    <section class="bg-slate-950 text-white py-16 px-4 sm:px-6 text-center">
+      <div class="max-w-3xl mx-auto space-y-6">
+        <h2 class="text-2xl sm:text-4xl font-black tracking-tight">
+          Pronto para organizar suas cobranças e vendas hoje?
+        </h2>
+        <p class="text-sm sm:text-base text-slate-300">
+          Cadastre sua empresa em segundos, configure seu Pix ou link próprio e comece a cobrar com profissionalismo.
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button type="button" id="cta-demo-btn" class="px-6 py-3.5 rounded-2xl text-sm font-extrabold text-slate-950 bg-amber-400 hover:bg-amber-300 transition cursor-pointer">
+            ⚡ Testar Demo
+          </button>
+          <button type="button" id="cta-signup-btn" class="px-6 py-3.5 rounded-2xl text-sm font-extrabold text-slate-950 bg-emerald-400 hover:bg-emerald-300 transition cursor-pointer">
+            Criar Conta • R$ 29,90
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: PAINEL LOGADO COMPLETO                                        -->
+  <!-- ===================================================================== -->
+  <section id="dashboard-view" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- FAIXA DE IDENTIFICAÇÃO DA CONTA LOGADA (Titular, Empresa & Vencimento do Plano) -->
+    <div id="dash-account-banner" class="rounded-2xl p-4 sm:p-5 border shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="dash-plan-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider">
+            Status do Plano
+          </span>
+          <span class="text-xs font-semibold text-slate-500">Conta Cadastrada</span>
+        </div>
+        <h2 class="text-base sm:text-xl font-black text-slate-900">
+          <span id="dash-holder-name">Nome do Titular</span>
+          <span class="text-slate-400 font-normal"> — </span>
+          <span id="dash-company-name" class="text-emerald-700">Nome da Empresa</span>
+        </h2>
+        <p id="dash-plan-due-message" class="text-xs sm:text-sm font-medium text-slate-700">
+          Seu plano ainda não foi ativado.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button type="button" id="dash-pay-activate-btn" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-slate-950 bg-amber-400 hover:bg-amber-300 shadow-sm transition cursor-pointer">
+          🔒 Pagar e Ativar Plano • R$ 29,90
+        </button>
+        <button type="button" id="dash-renew-plan-btn" class="hidden px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-emerald-900 bg-white hover:bg-emerald-100 border border-emerald-300 transition cursor-pointer">
+          Renovar (+30 dias)
+        </button>
+      </div>
+    </div>
+
+    <!-- Configuração Rápida de Chave Pix ou Link Próprio -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex-1">
+          <label for="dash-pix-input" class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">
+            Sua Chave Pix ou Link de Pagamento Próprio (para receber dos seus clientes)
+          </label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="dash-pix-input" type="text" placeholder="Ex.: CPF, CNPJ, E-mail, Telefone ou https://mpago.la/seu-link" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500" />
+            <button type="button" id="dash-save-pix-btn" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-slate-900 hover:bg-slate-800 transition cursor-pointer shrink-0">
+              Salvar Pix / Link
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cards de KPIs em Tempo Real -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+        <div class="text-xs font-bold uppercase tracking-wider text-emerald-700">Total Recebido (R$)</div>
+        <div id="kpi-total-received" class="text-2xl sm:text-3xl font-black font-mono text-slate-900 mt-1">R$ 0,00</div>
+        <div class="text-[11px] text-slate-500 mt-1">Soma de pagamentos quitados e entradas parciais</div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+        <div class="text-xs font-bold uppercase tracking-wider text-amber-700">A Receber / Pendente (R$)</div>
+        <div id="kpi-total-pending" class="text-2xl sm:text-3xl font-black font-mono text-slate-900 mt-1">R$ 0,00</div>
+        <div class="text-[11px] text-slate-500 mt-1">Saldo em aberto aguardando pagamento</div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-600">Cobranças Ativas</div>
+        <div id="kpi-active-count" class="text-2xl sm:text-3xl font-black font-mono text-slate-900 mt-1">0</div>
+        <div class="text-[11px] text-slate-500 mt-1">Parcelas pendentes ou parcialmente pagas</div>
+      </div>
+    </div>
+
+    <!-- Botões Rápidos de Ferramentas -->
+    <div class="flex flex-wrap items-center gap-2.5">
+      <button type="button" id="btn-open-offers-modal" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-amber-950 bg-amber-300 hover:bg-amber-200 shadow-xs transition cursor-pointer">
+        🎁 Enviar Oferta / Promoção
+      </button>
+      <button type="button" id="btn-open-catalog-modal" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs transition cursor-pointer">
+        📦 Serviços &amp; Produtos
+      </button>
+      <button type="button" id="btn-dash-socials" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-800 bg-white hover:bg-slate-100 border border-slate-200 transition cursor-pointer">
+        🌐 Redes Sociais
+      </button>
+    </div>
+
+    <!-- Formulário + Nova Cobrança / Cliente -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">+ Nova Cobrança / Cliente</h3>
+        <span class="text-xs text-slate-400">Campos com * são obrigatórios</span>
+      </div>
+
+      <form id="new-charge-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+        <div class="lg:col-span-1">
+          <label for="charge-client-name" class="block text-xs font-semibold text-slate-700 mb-1">Nome do Cliente *</label>
+          <input id="charge-client-name" type="text" required placeholder="Ex.: Maria Souza" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div class="lg:col-span-1">
+          <label for="charge-client-whatsapp" class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp (com DDD)</label>
+          <input id="charge-client-whatsapp" type="text" placeholder="11999998888" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div class="lg:col-span-2">
+          <label for="charge-description" class="block text-xs font-semibold text-slate-700 mb-1">Descrição / Serviço *</label>
+          <input id="charge-description" type="text" required placeholder="Ex.: Pacote Mensal Redes Sociais" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div class="lg:col-span-1">
+          <label for="charge-amount" class="block text-xs font-semibold text-slate-700 mb-1">Valor Total (R$) *</label>
+          <input id="charge-amount" type="number" min="0.01" step="0.01" required placeholder="350.00" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div class="lg:col-span-1">
+          <label for="charge-due-date" class="block text-xs font-semibold text-slate-700 mb-1">Vencimento *</label>
+          <input id="charge-due-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div class="sm:col-span-2 lg:col-span-6 flex justify-end pt-1">
+          <button type="submit" class="w-full sm:w-auto px-6 py-2.5 rounded-xl text-sm font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition cursor-pointer">
+            Registrar Cobrança
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Filtros e Lista de Cobranças -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5" id="charge-filters">
+          <button type="button" data-filter="ALL" class="charge-filter-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 text-white cursor-pointer">Todas</button>
+          <button type="button" data-filter="PENDENTE" class="charge-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Pendentes</button>
+          <button type="button" data-filter="PARCIAL" class="charge-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Parciais</button>
+          <button type="button" data-filter="PAGA" class="charge-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Pagas</button>
+        </div>
+
+        <input id="charge-search-input" type="search" placeholder="Buscar por cliente ou serviço..." class="w-full sm:w-64 px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:border-emerald-500" />
+      </div>
+
+      <div id="charges-list-container" class="space-y-3">
+        <!-- Renderizado via JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- Rodapé -->
+  <footer class="bg-slate-950 text-slate-400 text-xs py-6 px-4 sm:px-6 border-t border-slate-800 mt-auto">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div>
+        <strong class="text-white">Gestão e cobrança app</strong> — Controle Financeiro, Estoque &amp; Cobrança Rápida em Reais (R$)
+      </div>
+      <div>Dados salvos localmente com segurança no seu navegador.</div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: CADASTRO, LOGIN & PAGAMENTO (R$ 29,90/mês)                   -->
+  <!-- ===================================================================== -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-auto animate-fade-up">
+      <div class="px-6 py-5 bg-slate-950 text-white flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Acesso ao Sistema</span>
+          <h3 id="auth-modal-title" class="text-lg font-extrabold">Criar Conta • R$ 29,90/mês</h3>
+        </div>
+        <button type="button" data-close-modal="auth-modal" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer">✕</button>
+      </div>
+
+      <!-- Abas Criar Conta / Entrar / Pagamento -->
+      <div id="auth-tabs-bar" class="grid grid-cols-2 bg-slate-100 p-1.5 mx-6 mt-5 rounded-xl">
+        <button type="button" id="auth-tab-signup" class="py-2 rounded-lg text-xs font-extrabold bg-white text-slate-900 shadow-xs cursor-pointer">Criar Conta</button>
+        <button type="button" id="auth-tab-login" class="py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer">Entrar</button>
+      </div>
+
+      <!-- Formulário Criar Conta -->
+      <form id="signup-form" class="p-6 space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="reg-name" class="block text-xs font-semibold text-slate-700 mb-1">Nome Completo *</label>
+            <input id="reg-name" type="text" required placeholder="Ex.: João Silva" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="reg-company" class="block text-xs font-semibold text-slate-700 mb-1">Nome da Empresa *</label>
+            <input id="reg-company" type="text" required placeholder="Ex.: Silva Serviços MEI" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="reg-email" class="block text-xs font-semibold text-slate-700 mb-1">E-mail *</label>
+            <input id="reg-email" type="email" required placeholder="voce@empresa.com.br" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="reg-whatsapp" class="block text-xs font-semibold text-slate-700 mb-1">Seu WhatsApp (com DDD) *</label>
+            <input id="reg-whatsapp" type="text" required placeholder="11999990000" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+        <div>
+          <label for="reg-pix" class="block text-xs font-semibold text-slate-700 mb-1">Chave Pix ou Link de Pagamento Próprio *</label>
+          <input id="reg-pix" type="text" required placeholder="CPF, CNPJ, E-mail, Celular ou Link de Cartão" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="reg-password" class="block text-xs font-semibold text-slate-700 mb-1">Senha *</label>
+          <input id="reg-password" type="password" required placeholder="Crie uma senha" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <button type="submit" class="w-full py-3 px-4 rounded-xl text-sm font-extrabold text-slate-950 bg-emerald-400 hover:bg-emerald-300 shadow-md transition cursor-pointer">
+          Continuar para Ativação (R$ 29,90)
+        </button>
+
+        <button type="button" id="modal-demo-login-btn" class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold text-amber-950 bg-amber-200 hover:bg-amber-300 transition cursor-pointer">
+          ⚡ Entrar com Conta Demo (1 Clique)
+        </button>
+      </form>
+
+      <!-- Formulário Entrar -->
+      <form id="login-form" class="hidden p-6 space-y-4">
+        <div>
+          <label for="login-email" class="block text-xs font-semibold text-slate-700 mb-1">E-mail *</label>
+          <input id="login-email" type="email" required placeholder="voce@empresa.com.br" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="login-password" class="block text-xs font-semibold text-slate-700 mb-1">Senha *</label>
+          <input id="login-password" type="password" required placeholder="Sua senha" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+        <button type="submit" class="w-full py-3 px-4 rounded-xl text-sm font-extrabold text-white bg-slate-900 hover:bg-slate-800 transition cursor-pointer">
+          Entrar no Painel
+        </button>
+        <button type="button" id="login-demo-btn" class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold text-amber-950 bg-amber-200 hover:bg-amber-300 transition cursor-pointer">
+          ⚡ Entrar com Conta Demo (1 Clique)
+        </button>
+      </form>
+
+      <!-- Etapa de Pagamento: Assinatura Mensal R$ 29,90 -->
+      <div id="payment-step-box" class="hidden p-6 space-y-4">
+        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase text-emerald-800">Assinatura Mensal R$ 29,90</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">30 dias de acesso</span>
+          </div>
+          <div class="text-sm font-bold text-slate-900">
+            Titular: <span id="pay-step-holder">—</span> • <span id="pay-step-company">—</span>
+          </div>
+          <p class="text-xs text-slate-600">
+            Após confirmar o pagamento, seu painel será liberado imediatamente exibindo seu nome, sua empresa e a data exata do próximo vencimento (+30 dias).
+          </p>
+        </div>
+
+        <!-- Link Externo de Checkout (Configurável) -->
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+          <label for="checkout-external-url" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            Link de Checkout Externo (Opcional — Kiwify / Mercado Pago / Cakto)
+          </label>
+          <div class="flex gap-2">
+            <input id="checkout-external-url" type="url" placeholder="https://seu-link-de-pagamento.com.br" class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-mono" />
+            <button type="button" id="save-checkout-url-btn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white hover:bg-slate-700 cursor-pointer">
+              Salvar
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 pt-1">
+          <button type="button" id="btn-external-pay" class="w-full py-3.5 px-4 rounded-xl text-sm font-black text-slate-950 bg-amber-400 hover:bg-amber-300 shadow-md transition cursor-pointer">
+            🔒 Pagar R$ 29,90 Agora
+          </button>
+
+          <button type="button" id="btn-confirm-paid-unlock" class="w-full py-3.5 px-4 rounded-xl text-sm font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 shadow-md shadow-emerald-600/20 transition cursor-pointer">
+            ✓ Já paguei / Liberar Acesso Agora
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: OBS / PAGAMENTO PARCIAL & PARCELAMENTO (2x, 3x, Nx)          -->
+  <!-- ===================================================================== -->
+  <div id="partial-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-auto animate-fade-up">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold text-emerald-400 uppercase">Gestão de Recebimento</span>
+          <h3 class="text-base font-extrabold">Obs, Entrada Parcial &amp; Parcelamento</h3>
+        </div>
+        <button type="button" data-close-modal="partial-modal" class="p-2 rounded-xl text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+          <div>
+            <div id="partial-client-title" class="text-sm font-extrabold text-slate-900">Cliente</div>
+            <div id="partial-service-sub" class="text-xs text-slate-500">Serviço</div>
+          </div>
+          <div class="text-right font-mono">
+            <div class="text-xs text-slate-500">Total: <strong id="partial-total-val" class="text-slate-900">R$ 0,00</strong></div>
+            <div class="text-xs text-amber-700">Restante: <strong id="partial-remaining-val">R$ 0,00</strong></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="partial-add-entry" class="block text-xs font-semibold text-slate-700 mb-1">Registrar Nova Entrada (R$)</label>
+            <input id="partial-add-entry" type="number" min="0" step="0.01" placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono" />
+          </div>
+          <div>
+            <label for="partial-total-paid-input" class="block text-xs font-semibold text-slate-700 mb-1">Total Já Pago Acumulado (R$)</label>
+            <input id="partial-total-paid-input" type="number" min="0" step="0.01" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono font-bold" />
+          </div>
+        </div>
+
+        <div>
+          <label for="partial-notes-input" class="block text-xs font-semibold text-slate-700 mb-1">Observações da Cobrança</label>
+          <textarea id="partial-notes-input" rows="2" placeholder="Ex.: Pagou metade via Pix e combinou o restante para dia 15." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm resize-none"></textarea>
+        </div>
+
+        <!-- Parcelar Saldo Restante -->
+        <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2.5">
+          <div class="text-xs font-extrabold text-amber-950">Parcelar Saldo Restante Automaticamente</div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="split-installments-count" class="px-3 py-2 rounded-xl border border-amber-300 bg-white text-xs font-bold text-slate-900">
+              <option value="2">2x parcelas mensais</option>
+              <option value="3">3x parcelas mensais</option>
+              <option value="4">4x parcelas mensais</option>
+              <option value="6">6x parcelas mensais</option>
+              <option value="12">12x parcelas mensais</option>
+            </select>
+            <button type="button" id="btn-split-remaining" class="px-4 py-2 rounded-xl text-xs font-extrabold text-slate-950 bg-amber-400 hover:bg-amber-300 transition cursor-pointer">
+              Gerar Parcelas do Saldo
+            </button>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="partial-modal" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer">Cancelar</button>
+          <button type="button" id="btn-save-partial-modal" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer">
+            Salvar Alterações
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: SERVIÇOS & PRODUTOS (ESTOQUE, LUCRO & LINK PÚBLICO)          -->
+  <!-- ===================================================================== -->
+  <div id="catalog-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-auto animate-fade-up">
+      <div class="px-6 py-4 bg-slate-950 text-white flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold text-emerald-400 uppercase">Catálogo &amp; Vitrine</span>
+          <h3 class="text-base sm:text-lg font-extrabold">📦 Serviços &amp; Produtos (Estoque, Lucro &amp; Link Automático)</h3>
+        </div>
+        <button type="button" data-close-modal="catalog-modal" class="p-2 rounded-xl text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-6 space-y-6 max-h-[82vh] overflow-y-auto">
+        <!-- KPIs do Catálogo -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="text-[11px] font-bold uppercase text-slate-500">Itens Cadastrados</div>
+            <div id="cat-kpi-count" class="text-xl font-black font-mono text-slate-900 mt-0.5">0</div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="text-[11px] font-bold uppercase text-slate-500">Total em Estoque</div>
+            <div id="cat-kpi-stock" class="text-xl font-black font-mono text-slate-900 mt-0.5">0 un.</div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+            <div class="text-[11px] font-bold uppercase text-emerald-800">Lucro Estimado Total</div>
+            <div id="cat-kpi-profit" class="text-xl font-black font-mono text-emerald-950 mt-0.5">R$ 0,00</div>
+          </div>
+        </div>
+
+        <!-- Cadastro de Novo Item -->
+        <form id="catalog-form" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+          <div class="lg:col-span-1">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tipo</label>
+            <select id="cat-type" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+              <option value="Serviço">Serviço</option>
+              <option value="Produto Físico">Produto Físico</option>
+              <option value="Produto Digital">Produto Digital</option>
+            </select>
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nome do Item *</label>
+            <input id="cat-name" type="text" required placeholder="Ex.: Limpeza Completa + Higienização" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Preço Venda (R$) *</label>
+            <input id="cat-price" type="number" min="0.01" step="0.01" required placeholder="180.00" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Custo (Oculto) R$</label>
+            <input id="cat-cost" type="number" min="0" step="0.01" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Estoque (Qtd)</label>
+            <input id="cat-stock" type="number" min="0" step="1" value="10" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-mono" />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-4">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Link de Pagamento / Checkout Opcional</label>
+            <input id="cat-link" type="url" placeholder="https://..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono" />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-2">
+            <button type="submit" class="w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer">
+              + Adicionar ao Catálogo
+            </button>
+          </div>
+        </form>
+
+        <!-- Lista de Itens do Catálogo -->
+        <div id="catalog-list" class="space-y-2.5">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: PÁGINA PÚBLICA DO CLIENTE (PREÇO, PIX & PEDIDO WHATSAPP)     -->
+  <!-- ===================================================================== -->
+  <div id="public-item-modal" class="hidden fixed inset-0 z-[60] bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-auto animate-fade-up">
+      <div class="px-6 py-5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">Página Pública do Cliente</span>
+          <h3 id="pub-company-name" class="text-lg font-black mt-1">Empresa</h3>
+        </div>
+        <button type="button" data-close-modal="public-item-modal" class="p-2 rounded-xl text-white/80 hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div>
+          <span id="pub-item-type" class="text-[11px] font-bold uppercase text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">Serviço</span>
+          <h4 id="pub-item-name" class="text-xl font-black text-slate-900 mt-1.5">Nome do Item</h4>
+          <div class="text-2xl font-black font-mono text-emerald-700 mt-1" id="pub-item-unit-price">R$ 0,00</div>
+        </div>
+
+        <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-200">
+          <label for="pub-qty-input" class="text-xs font-bold text-slate-700">Quantidade desejada:</label>
+          <input id="pub-qty-input" type="number" min="1" max="99" value="1" class="w-20 px-3 py-1.5 rounded-xl border border-slate-300 text-center font-mono font-bold text-sm" />
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-emerald-900">Total do Pedido:</span>
+            <span id="pub-total-price" class="text-lg font-black font-mono text-emerald-950">R$ 0,00</span>
+          </div>
+          <div class="text-xs text-slate-700 pt-1 border-t border-emerald-200/80">
+            <strong>Chave Pix / Link:</strong> <span id="pub-pix-key" class="font-mono select-all">Não informado</span>
+          </div>
+          <button type="button" id="pub-copy-pix-btn" class="w-full py-2 px-3 rounded-xl text-xs font-bold bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-100 transition cursor-pointer">
+            📋 Copiar Chave Pix / Link
+          </button>
+        </div>
+
+        <button type="button" id="pub-order-whatsapp-btn" class="w-full py-3.5 px-4 rounded-2xl text-sm font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 shadow-md transition cursor-pointer">
+          Confirmar Pedido no WhatsApp
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: ENVIAR OFERTA / PROMOÇÃO                                     -->
+  <!-- ===================================================================== -->
+  <div id="offers-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-auto animate-fade-up">
+      <div class="px-6 py-4 bg-slate-950 text-white flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold text-amber-400 uppercase">Fidelização &amp; Vendas</span>
+          <h3 class="text-base sm:text-lg font-extrabold">🎁 Enviar Oferta / Promoção no WhatsApp</h3>
+        </div>
+        <button type="button" data-close-modal="offers-modal" class="p-2 rounded-xl text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="offer-client-select" class="block text-xs font-semibold text-slate-700 mb-1">Selecionar Cliente</label>
+            <select id="offer-client-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold">
+              <option value="">Cliente avulso / Todos</option>
+            </select>
+          </div>
+          <div>
+            <label for="offer-template-select" class="block text-xs font-semibold text-slate-700 mb-1">Modelo Rápido</label>
+            <select id="offer-template-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold">
+              <option value="QUITACAO">Desconto para quitação antecipada</option>
+              <option value="COMBO">Combo / Renovação especial</option>
+              <option value="RELAMPAGO">Promoção relâmpago</option>
+              <option value="PERSONALIZADA">Mensagem personalizada</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="offer-message-text" class="block text-xs font-semibold text-slate-700 mb-1">Prévia da Mensagem (editável)</label>
+          <textarea id="offer-message-text" rows="5" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 text-xs sm:text-sm leading-relaxed"></textarea>
+        </div>
+
+        <div class="flex flex-wrap justify-end gap-2">
+          <button type="button" id="btn-copy-offer" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 cursor-pointer">
+            Copiar Mensagem
+          </button>
+          <button type="button" id="btn-send-offer-wpp" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer">
+            Enviar Direto no WhatsApp
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 6: TUTORIAL RÁPIDO (6 PASSOS)                                   -->
+  <!-- ===================================================================== -->
+  <div id="tutorial-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-auto animate-fade-up">
+      <div class="px-6 py-4 bg-slate-950 text-white flex items-center justify-between">
+        <h3 class="text-base sm:text-lg font-extrabold">📖 Tutorial Rápido — Como usar em 6 passos</h3>
+        <button type="button" data-close-modal="tutorial-modal" class="p-2 rounded-xl text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs sm:text-sm">
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+          <div class="font-extrabold text-emerald-700 mb-1">1. Crie sua conta ou teste a Demo</div>
+          <p class="text-slate-600">Informe seu Nome Completo, Nome da Empresa, WhatsApp e Chave Pix ou Link próprio.</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+          <div class="font-extrabold text-emerald-700 mb-1">2. Ative sua Assinatura (R$ 29,90)</div>
+          <p class="text-slate-600">Após confirmar o pagamento, seu painel exibe seu nome, sua empresa e a data do próximo vencimento (+30 dias).</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+          <div class="font-extrabold text-emerald-700 mb-1">3. Registre suas cobranças</div>
+          <p class="text-slate-600">Cadastre cliente, valor total em R$ e vencimento para acompanhar o que já entrou e o que falta receber.</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+          <div class="font-extrabold text-emerald-700 mb-1">4. Cobre no WhatsApp em 1 clique</div>
+          <p class="text-slate-600">O sistema gera o texto pronto com valor total, entrada já paga, saldo restante e sua chave Pix.</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+          <div class="font-extrabold text-emerald-700 mb-1">5. Controle entradas e parcelas</div>
+          <p class="text-slate-600">Use o botão <strong>Obs / Parcial</strong> para registrar sinal e dividir o saldo restante em 2x, 3x ou Nx.</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+          <div class="font-extrabold text-emerald-700 mb-1">6. Divulgue itens com link público</div>
+          <p class="text-slate-600">Cadastre serviços e produtos com custo oculto e envie a página limpa para o cliente pedir no WhatsApp.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 7: REDES SOCIAIS & GERADOR DE BIO                               -->
+  <!-- ===================================================================== -->
+  <div id="socials-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-auto animate-fade-up">
+      <div class="px-6 py-4 bg-slate-950 text-white flex items-center justify-between">
+        <h3 class="text-base sm:text-lg font-extrabold">🌐 Redes Sociais &amp; Divulgação</h3>
+        <button type="button" data-close-modal="socials-modal" class="p-2 rounded-xl text-slate-400 hover:text-white cursor-pointer">✕</button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Instagram (@perfil ou link)</label>
+            <input id="soc-instagram" type="text" placeholder="@suaempresa" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">TikTok</label>
+            <input id="soc-tiktok" type="text" placeholder="@suaempresa" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Facebook</label>
+            <input id="soc-facebook" type="text" placeholder="facebook.com/suaempresa" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">YouTube / Site / Link na Bio</label>
+            <input id="soc-website" type="text" placeholder="https://gestao-cobranca-app.netlify.app/" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="text-xs font-extrabold text-slate-800">Texto Pronto para Bio &amp; Divulgação:</div>
+          <textarea id="soc-bio-output" rows="3" readonly class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-700"></textarea>
+          <div class="flex justify-between gap-2">
+            <button type="button" id="btn-save-socials" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">
+              Salvar Redes
+            </button>
+            <button type="button" id="btn-copy-bio" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer">
+              📋 Copiar Texto da Bio
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const KEYS = {
+        USER: 'gca_user_account_v2',
+        SESSION: 'gca_session_active_v2',
+        CHARGES: 'gca_charges_list_v2',
+        CATALOG: 'gca_catalog_items_v2',
+        SOCIALS: 'gca_socials_cfg_v2',
+        CHECKOUT_URL: 'gca_checkout_url_v2',
+      };
+
+      const SEGMENTS_DATA = [
+        { cat: 'TECNICOS', title: 'Técnicos & Manutenção', desc: 'Refrigeração, elétrica, TI, informática, oficinas e assistência técnica com controle de peças.' },
+        { cat: 'BELEZA', title: 'Beleza & Estética', desc: 'Barbearias, salões, manicures, clínicas de estética e pacotes mensais de atendimento.' },
+        { cat: 'SAUDE', title: 'Saúde & Esportes', desc: 'Personal trainers, nutricionistas, psicólogos, fisioterapeutas e estúdios de pilates.' },
+        { cat: 'EDUCACAO', title: 'Educação & Consultoria', desc: 'Professores particulares, mentorias, idiomas, reforço escolar e consultores autônomos.' },
+        { cat: 'COMERCIO', title: 'Comércio & Alimentação', desc: 'Marmitarias, confeitarias, lojas locais, revendedores e vendas fiado/parceladas.' },
+        { cat: 'DIGITAIS', title: 'Digitais & Eventos', desc: 'Social media, designers, fotógrafos, videomakers, buffets e organizadores de eventos.' },
+        { cat: 'TRANSPORTE', title: 'Transporte & Locação', desc: 'Fretes, transporte escolar, locação de equipamentos, brinquedos e ferramentas.' },
+      ];
+
+      let appState = {
+        loggedIn: false,
+        user: null,
+        charges: [],
+        catalog: [],
+        socials: { instagram: '', tiktok: '', facebook: '', website: '' },
+        checkoutUrl: '',
+        chargeFilter: 'ALL',
+        chargeSearch: '',
+        editingPartialId: null,
+        activePublicItem: null,
+        simReceived: 1850,
+        simPending: 640,
+      };
+
+      // Utilitários
+      function formatBRL(val) {
+        const num = Number(val) || 0;
+        return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(num);
+      }
+
+      function formatDateBR(iso) {
+        if (!iso) return '--/--/----';
+        const parts = String(iso).split('-');
+        if (parts.length !== 3) return iso;
+        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+      }
+
+      function addDaysISO(days, baseIso = null) {
+        const d = baseIso ? new Date(`${baseIso}T12:00:00`) : new Date();
+        if (Number.isNaN(d.getTime())) return new Date().toISOString().split('T')[0];
+        d.setDate(d.getDate() + days);
+        return d.toISOString().split('T')[0];
+      }
+
+      function daysUntil(isoDate) {
+        if (!isoDate) return 0;
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const target = new Date(`${isoDate}T00:00:00`);
+        return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function copyText(text, successMsg = 'Copiado para a área de transferência!') {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast(successMsg);
+      }
+
+      function showToast(msg, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const style = type === 'warning'
+          ? 'bg-amber-950 text-amber-100 border-amber-700'
+          : 'bg-slate-900 text-white border-emerald-500/50';
+        toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-semibold transition-all duration-300 translate-y-2 opacity-0 ${style}`;
+        toast.textContent = msg;
+        container.appendChild(toast);
+        requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+        setTimeout(() => {
+          toast.classList.add('translate-y-2', 'opacity-0');
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      // Persistência
+      function saveAll() {
+        try {
+          if (appState.user) localStorage.setItem(KEYS.USER, JSON.stringify(appState.user));
+          localStorage.setItem(KEYS.SESSION, String(appState.loggedIn));
+          localStorage.setItem(KEYS.CHARGES, JSON.stringify(appState.charges));
+          localStorage.setItem(KEYS.CATALOG, JSON.stringify(appState.catalog));
+          localStorage.setItem(KEYS.SOCIALS, JSON.stringify(appState.socials));
+          localStorage.setItem(KEYS.CHECKOUT_URL, appState.checkoutUrl || '');
+        } catch (e) {
+          // Ignora falha de storage
+        }
+      }
+
+      function loadAll() {
+        try {
+          const u = localStorage.getItem(KEYS.USER);
+          appState.user = u ? JSON.parse(u) : null;
+          appState.loggedIn = localStorage.getItem(KEYS.SESSION) === 'true' && Boolean(appState.user);
+          const c = localStorage.getItem(KEYS.CHARGES);
+          appState.charges = c ? JSON.parse(c) : [];
+          const cat = localStorage.getItem(KEYS.CATALOG);
+          appState.catalog = cat ? JSON.parse(cat) : [];
+          const soc = localStorage.getItem(KEYS.SOCIALS);
+          if (soc) appState.socials = JSON.parse(soc);
+          appState.checkoutUrl = localStorage.getItem(KEYS.CHECKOUT_URL) || '';
+        } catch (e) {
+          // Estado limpo
+        }
+      }
+
+      // Conta Demo Pré-populada
+      function loginWithDemoAccount() {
+        const nextDue = addDaysISO(30);
+        appState.user = {
+          nome: 'Carlos Eduardo Mendes',
+          empresa: 'Mendes Soluções & Serviços',
+          email: 'demo@gestaocobranca.com.br',
+          whatsapp: '11998765432',
+          pix: 'pix@mendessolucoes.com.br',
+          senha: 'demo',
+          planoAtivo: true,
+          dataPagamento: new Date().toISOString().split('T')[0],
+          proximoVencimento: nextDue,
+        };
+        appState.loggedIn = true;
+
+        if (!appState.charges.length) {
+          appState.charges = [
+            {
+              id: 'chg-1',
+              cliente: 'Clínica Odonto Sorriso',
+              whatsapp: '11991112222',
+              descricao: 'Pacote Mensal Gestão de Redes + WhatsApp',
+              valorTotal: 450,
+              valorPago: 450,
+              vencimento: addDaysISO(5),
+              obs: 'Pago via Pix à vista.',
+            },
+            {
+              id: 'chg-2',
+              cliente: 'Barbearia Estilo Nobre',
+              whatsapp: '11993334444',
+              descricao: 'Manutenção de Ar-Condicionado + Limpeza',
+              valorTotal: 380,
+              valorPago: 180,
+              vencimento: addDaysISO(3),
+              obs: 'Entrada de R$ 180,00 paga; restante combinado para sexta-feira.',
+            },
+            {
+              id: 'chg-3',
+              cliente: 'Padaria Pão Quente',
+              whatsapp: '11995556666',
+              descricao: 'Suporte Técnico & Atualização de Sistema',
+              valorTotal: 290,
+              valorPago: 0,
+              vencimento: addDaysISO(7),
+              obs: '',
+            },
+          ];
+        }
+
+        if (!appState.catalog.length) {
+          appState.catalog = [
+            {
+              id: 'cat-1',
+              tipo: 'Serviço',
+              nome: 'Pacote Presença Digital Mensal',
+              preco: 450,
+              custo: 90,
+              estoque: 15,
+              link: '',
+            },
+            {
+              id: 'cat-2',
+              tipo: 'Produto Físico',
+              nome: 'Kit Manutenção Preventiva Completo',
+              preco: 280,
+              custo: 115,
+              estoque: 8,
+              link: '',
+            },
+          ];
+        }
+
+        saveAll();
+        closeModal('auth-modal');
+        renderApp();
+        showToast(`Conta Demo ativada! Próximo vencimento: ${formatDateBR(nextDue)}`);
+      }
+
+      // Renderização Principal (Alterna Landing vs Painel & Atualiza Cabeçalho)
+      function renderApp() {
+        const landing = document.getElementById('landing-view');
+        const dash = document.getElementById('dashboard-view');
+        const guestActions = document.getElementById('header-guest-actions');
+        const userActions = document.getElementById('header-user-actions');
+
+        if (!appState.loggedIn || !appState.user) {
+          landing.classList.remove('hidden');
+          dash.classList.add('hidden');
+          guestActions.classList.remove('hidden');
+          userActions.classList.add('hidden');
+          return;
+        }
+
+        landing.classList.add('hidden');
+        dash.classList.remove('hidden');
+        guestActions.classList.add('hidden');
+        userActions.classList.remove('hidden');
+
+        const u = appState.user;
+        const unpaidBox = document.getElementById('header-unpaid-box');
+        const activeBox = document.getElementById('header-active-plan-box');
+        const dashBanner = document.getElementById('dash-account-banner');
+        const dashBadge = document.getElementById('dash-plan-badge');
+        const dashDueMsg = document.getElementById('dash-plan-due-message');
+        const dashPayBtn = document.getElementById('dash-pay-activate-btn');
+        const dashRenewBtn = document.getElementById('dash-renew-plan-btn');
+
+        document.getElementById('dash-holder-name').textContent = u.nome || 'Titular';
+        document.getElementById('dash-company-name').textContent = u.empresa || 'Empresa';
+        document.getElementById('dash-pix-input').value = u.pix || '';
+
+        if (!u.planoAtivo) {
+          // ANTES DE PAGAR: mostra nome, empresa e botão de ativação R$ 29,90
+          unpaidBox.classList.remove('hidden');
+          activeBox.classList.add('hidden');
+          document.getElementById('header-unpaid-name').textContent = u.nome;
+          document.getElementById('header-unpaid-company').textContent = u.empresa;
+
+          dashBanner.className = 'rounded-2xl p-4 sm:p-5 border border-amber-300 bg-amber-50/90 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4';
+          dashBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-amber-400 text-slate-950';
+          dashBadge.textContent = 'Aguardando Ativação';
+          dashDueMsg.innerHTML = 'Clique em <strong>Pagar e Ativar Plano • R$ 29,90</strong> para liberar sua assinatura mensal e visualizar a data de vencimento.';
+          dashPayBtn.classList.remove('hidden');
+          dashRenewBtn.classList.add('hidden');
+        } else {
+          // DEPOIS DE PAGAR: oculta botão de ativação e exibe Nome, Empresa e Próximo Vencimento
+          unpaidBox.classList.add('hidden');
+          activeBox.classList.remove('hidden');
+
+          const dueFormatted = formatDateBR(u.proximoVencimento);
+          const remainingDays = daysUntil(u.proximoVencimento);
+          const isWarning = remainingDays <= 5;
+
+          document.getElementById('header-active-name').textContent = u.nome;
+          document.getElementById('header-active-company').textContent = u.empresa;
+          document.getElementById('header-active-due').textContent = `Próximo vencimento: ${dueFormatted}`;
+
+          const pill = document.getElementById('header-plan-status-pill');
+          const renewHeaderBtn = document.getElementById('header-renew-btn');
+
+          if (remainingDays < 0) {
+            pill.textContent = 'Plano Vencido';
+            pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-rose-500 text-white';
+            renewHeaderBtn.classList.remove('hidden');
+            dashBanner.className = 'rounded-2xl p-4 sm:p-5 border border-rose-300 bg-rose-50 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4';
+            dashBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-rose-600 text-white';
+            dashBadge.textContent = 'Assinatura Vencida';
+            dashDueMsg.innerHTML = `Seu plano venceu em <strong class="font-mono text-rose-900">${dueFormatted}</strong>. Renove para manter o acesso ativo.`;
+          } else if (isWarning) {
+            pill.textContent = `Vence em ${remainingDays}d`;
+            pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-400 text-slate-950';
+            renewHeaderBtn.classList.remove('hidden');
+            dashBanner.className = 'rounded-2xl p-4 sm:p-5 border border-amber-300 bg-amber-50 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4';
+            dashBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-amber-400 text-slate-950';
+            dashBadge.textContent = 'Plano Ativo • Próximo do Vencimento';
+            dashDueMsg.innerHTML = `Seu plano vence em <strong class="font-mono text-amber-950">${dueFormatted}</strong> (faltam ${remainingDays} dia(s)).`;
+          } else {
+            pill.textContent = 'Plano Ativo';
+            pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-400 text-slate-950';
+            renewHeaderBtn.classList.add('hidden');
+            dashBanner.className = 'rounded-2xl p-4 sm:p-5 border border-emerald-300 bg-emerald-50/90 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4';
+            dashBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-emerald-600 text-white';
+            dashBadge.textContent = 'Plano Ativo';
+            dashDueMsg.innerHTML = `Assinatura confirmada! Seu plano vence em <strong class="font-mono text-emerald-950">${dueFormatted}</strong>.`;
+          }
+
+          dashPayBtn.classList.add('hidden');
+          dashRenewBtn.classList.remove('hidden');
+        }
+
+        renderDashboardCharges();
+      }
+
+      // Renderizar KPIs e Lista de Cobranças
+      function renderDashboardCharges() {
+        let totalReceived = 0;
+        let totalPending = 0;
+        let activeCount = 0;
+
+        appState.charges.forEach((c) => {
+          const total = Number(c.valorTotal) || 0;
+          const paid = Math.min(total, Math.max(0, Number(c.valorPago) || 0));
+          const rem = Math.max(0, total - paid);
+          totalReceived += paid;
+          totalPending += rem;
+          if (rem > 0) activeCount += 1;
+        });
+
+        document.getElementById('kpi-total-received').textContent = formatBRL(totalReceived);
+        document.getElementById('kpi-total-pending').textContent = formatBRL(totalPending);
+        document.getElementById('kpi-active-count').textContent = String(activeCount);
+
+        const q = (appState.chargeSearch || '').trim().toLowerCase();
+        const filtered = appState.charges.filter((c) => {
+          const total = Number(c.valorTotal) || 0;
+          const paid = Number(c.valorPago) || 0;
+          const status = paid >= total ? 'PAGA' : paid > 0 ? 'PARCIAL' : 'PENDENTE';
+          const matchFilter = appState.chargeFilter === 'ALL' || appState.chargeFilter === status;
+          const matchSearch = !q || c.cliente.toLowerCase().includes(q) || c.descricao.toLowerCase().includes(q);
+          return matchFilter && matchSearch;
+        });
+
+        const container = document.getElementById('charges-list-container');
+        if (!filtered.length) {
+          container.innerHTML = `
+            <div class="text-center py-10 px-4 border-2 border-dashed border-slate-200 rounded-2xl">
+              <div class="text-sm font-bold text-slate-700">Nenhuma cobrança encontrada neste filtro</div>
+              <p class="text-xs text-slate-500 mt-1">Cadastre uma nova cobrança acima ou mude o filtro selecionado.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = filtered.map((c) => {
+          const total = Number(c.valorTotal) || 0;
+          const paid = Math.min(total, Math.max(0, Number(c.valorPago) || 0));
+          const rem = Math.max(0, total - paid);
+          const isPaid = rem === 0;
+          const isPartial = !isPaid && paid > 0;
+
+          const badge = isPaid
+            ? '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">PAGA</span>'
+            : isPartial
+            ? '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-blue-800 border border-blue-200">PARCIAL</span>'
+            : '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-200">PENDENTE</span>';
+
+          return `
+            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 hover:bg-white transition flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div class="space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm sm:text-base font-extrabold text-slate-900">${escapeHtml(c.cliente)}</span>
+                  ${badge}
+                  <span class="text-xs text-slate-500">Venc.: <strong>${formatDateBR(c.vencimento)}</strong></span>
+                </div>
+                <div class="text-xs sm:text-sm text-slate-700">${escapeHtml(c.descricao)}</div>
+                ${c.obs ? `<div class="text-xs text-slate-500 italic">Obs.: ${escapeHtml(c.obs)}</div>` : ''}
+                <div class="flex flex-wrap items-center gap-3 pt-1 text-xs font-mono">
+                  <span>Total: <strong class="text-slate-900">${formatBRL(total)}</strong></span>
+                  <span class="text-emerald-700">Pago: <strong>${formatBRL(paid)}</strong></span>
+                  <span class="text-amber-700">Restante: <strong>${formatBRL(rem)}</strong></span>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button type="button" data-toggle-paid="${c.id}" class="px-3 py-2 rounded-xl text-xs font-bold ${isPaid ? 'bg-slate-200 text-slate-800 hover:bg-slate-300' : 'bg-emerald-600 text-white hover:bg-emerald-700'} transition cursor-pointer">
+                  ${isPaid ? 'Reabrir' : '✓ Marcar Paga'}
+                </button>
+                <button type="button" data-wpp-charge="${c.id}" class="px-3 py-2 rounded-xl text-xs font-extrabold text-emerald-950 bg-emerald-200 hover:bg-emerald-300 transition cursor-pointer">
+                  WhatsApp
+                </button>
+                <button type="button" data-copy-charge="${c.id}" class="px-3 py-2 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 transition cursor-pointer">
+                  Copiar
+                </button>
+                <button type="button" data-partial-charge="${c.id}" class="px-3 py-2 rounded-xl text-xs font-bold text-amber-950 bg-amber-200 hover:bg-amber-300 transition cursor-pointer">
+                  Obs / Parcial
+                </button>
+                <button type="button" data-del-charge="${c.id}" class="px-2.5 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Excluir">
+                  ✕
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Eventos dos botões da lista
+        container.querySelectorAll('[data-toggle-paid]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const item = appState.charges.find((x) => x.id === btn.dataset.togglePaid);
+            if (!item) return;
+            if (Number(item.valorPago) >= Number(item.valorTotal)) {
+              item.valorPago = 0;
+              showToast('Cobrança reaberta como pendente.');
+            } else {
+              item.valorPago = Number(item.valorTotal);
+              showToast('Cobrança marcada como paga!');
+            }
+            saveAll();
+            renderDashboardCharges();
+          });
+        });
+
+        container.querySelectorAll('[data-wpp-charge]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const item = appState.charges.find((x) => x.id === btn.dataset.wppCharge);
+            if (!item) return;
+            const msg = buildChargeWhatsappText(item);
+            const phone = String(item.whatsapp || '').replace(/\D/g, '');
+            const url = phone
+              ? `https://wa.me/55${phone}?text=${encodeURIComponent(msg)}`
+              : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+            window.open(url, '_blank', 'noopener,noreferrer');
+          });
+        });
+
+        container.querySelectorAll('[data-copy-charge]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const item = appState.charges.find((x) => x.id === btn.dataset.copyCharge);
+            if (!item) return;
+            copyText(buildChargeWhatsappText(item), 'Mensagem de cobrança copiada!');
+          });
+        });
+
+        container.querySelectorAll('[data-partial-charge]').forEach((btn) => {
+          btn.addEventListener('click', () => openPartialModal(btn.dataset.partialCharge));
+        });
+
+        container.querySelectorAll('[data-del-charge]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            appState.charges = appState.charges.filter((x) => x.id !== btn.dataset.delCharge);
+            saveAll();
+            renderDashboardCharges();
+            showToast('Cobrança removida.');
+          });
+        });
+      }
+
+      function buildChargeWhatsappText(c) {
+        const total = Number(c.valorTotal) || 0;
+        const paid = Math.min(total, Math.max(0, Number(c.valorPago) || 0));
+        const rem = Math.max(0, total - paid);
+        const pix = (appState.user && appState.user.pix) || 'Solicite a chave Pix por aqui';
+        const company = (appState.user && appState.user.empresa) || 'Nossa Empresa';
+
+        return (
+          `Olá, *${c.cliente}*! Tudo bem? Aqui é da *${company}*.\n\n` +
+          `Segue o resumo da sua cobrança:\n` +
+          `📌 *Serviço/Item:* ${c.descricao}\n` +
+          `💰 *Valor Total:* ${formatBRL(total)}\n` +
+          `✅ *Já Pago:* ${formatBRL(paid)}\n` +
+          `⏳ *Saldo Restante:* ${formatBRL(rem)}\n` +
+          `📅 *Vencimento:* ${formatDateBR(c.vencimento)}\n\n` +
+          `⚡ *Chave Pix / Link para pagamento:*\n${pix}\n\n` +
+          `Qualquer dúvida estou à disposição!`
+        );
+      }
+
+      // Modal Obs / Parcial & Parcelamento
+      function openPartialModal(chargeId) {
+        const item = appState.charges.find((x) => x.id === chargeId);
+        if (!item) return;
+        appState.editingPartialId = chargeId;
+        const total = Number(item.valorTotal) || 0;
+        const paid = Number(item.valorPago) || 0;
+        const rem = Math.max(0, total - paid);
+
+        document.getElementById('partial-client-title').textContent = item.cliente;
+        document.getElementById('partial-service-sub').textContent = item.descricao;
+        document.getElementById('partial-total-val').textContent = formatBRL(total);
+        document.getElementById('partial-remaining-val').textContent = formatBRL(rem);
+        document.getElementById('partial-add-entry').value = '';
+        document.getElementById('partial-total-paid-input').value = paid.toFixed(2);
+        document.getElementById('partial-notes-input').value = item.obs || '';
+        openModal('partial-modal');
+      }
+
+      // Catálogo de Serviços & Produtos
+      function renderCatalogModal() {
+        const count = appState.catalog.length;
+        let totalStock = 0;
+        let totalProfit = 0;
+
+        appState.catalog.forEach((it) => {
+          const stk = Number(it.estoque) || 0;
+          const profitUnit = (Number(it.preco) || 0) - (Number(it.custo) || 0);
+          totalStock += stk;
+          totalProfit += profitUnit * Math.max(1, stk);
+        });
+
+        document.getElementById('cat-kpi-count').textContent = String(count);
+        document.getElementById('cat-kpi-stock').textContent = `${totalStock} un.`;
+        document.getElementById('cat-kpi-profit').textContent = formatBRL(totalProfit);
+
+        const listEl = document.getElementById('catalog-list');
+        if (!count) {
+          listEl.innerHTML = '<div class="text-center py-8 text-xs text-slate-500 border-2 border-dashed border-slate-200 rounded-2xl">Nenhum item cadastrado ainda.</div>';
+          return;
+        }
+
+        listEl.innerHTML = appState.catalog.map((it) => {
+          const lucro = (Number(it.preco) || 0) - (Number(it.custo) || 0);
+          return `
+            <div class="p-4 rounded-2xl border border-slate-200 bg-white flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">${escapeHtml(it.tipo)}</span>
+                  <span class="text-sm font-extrabold text-slate-900">${escapeHtml(it.nome)}</span>
+                </div>
+                <div class="flex flex-wrap gap-3 text-xs font-mono mt-1.5">
+                  <span>Venda: <strong class="text-slate-900">${formatBRL(it.preco)}</strong></span>
+                  <span class="text-slate-500">Custo: ${formatBRL(it.custo)}</span>
+                  <span class="text-emerald-700">Lucro/un.: <strong>${formatBRL(lucro)}</strong></span>
+                  <span>Estoque: <strong>${it.estoque}</strong></span>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" data-open-pub="${it.id}" class="px-3 py-1.5 rounded-xl text-xs font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer">
+                  👁️ Abrir Página do Cliente
+                </button>
+                <button type="button" data-del-cat="${it.id}" class="px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 cursor-pointer">
+                  Excluir
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-open-pub]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const found = appState.catalog.find((x) => x.id === btn.dataset.openPub);
+            if (!found) return;
+            openPublicClientPage(found);
+          });
+        });
+
+        listEl.querySelectorAll('[data-del-cat]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            appState.catalog = appState.catalog.filter((x) => x.id !== btn.dataset.delCat);
+            saveAll();
+            renderCatalogModal();
+            showToast('Item removido do catálogo.');
+          });
+        });
+      }
+
+      function openPublicClientPage(item) {
+        appState.activePublicItem = item;
+        document.getElementById('pub-company-name').textContent = (appState.user && appState.user.empresa) || 'Empresa Parceira';
+        document.getElementById('pub-item-type').textContent = item.tipo;
+        document.getElementById('pub-item-name').textContent = item.nome;
+        document.getElementById('pub-item-unit-price').textContent = formatBRL(item.preco);
+        document.getElementById('pub-qty-input').value = 1;
+        document.getElementById('pub-total-price').textContent = formatBRL(item.preco);
+        document.getElementById('pub-pix-key').textContent = item.link || (appState.user && appState.user.pix) || 'Chave Pix da Empresa';
+        openModal('public-item-modal');
+      }
+
+      // Ofertas & Promoções
+      function updateOfferPreview() {
+        const clientId = document.getElementById('offer-client-select').value;
+        const tpl = document.getElementById('offer-template-select').value;
+        const clientObj = appState.charges.find((c) => c.id === clientId);
+        const clientName = clientObj ? clientObj.cliente : 'cliente';
+        const company = (appState.user && appState.user.empresa) || 'Nossa Empresa';
+        const pix = (appState.user && appState.user.pix) || '';
+
+        const templates = {
+          QUITACAO: `Olá, *${clientName}*! Aqui é da *${company}*.\n\nPreparamos uma condição especial com *10% de desconto* para você quitar seu saldo hoje mesmo via Pix!\n\n⚡ Chave Pix: ${pix}\nMe avise por aqui se quiser aproveitar!`,
+          COMBO: `Olá, *${clientName}*! Tudo bem?\n\nComo você já é cliente da *${company}*, liberamos um *Combo / Renovação Especial* deste mês com bônus exclusivo para você.\n\nPosso te enviar os detalhes?`,
+          RELAMPAGO: `⚡ *PROMOÇÃO RELÂMPAGO — ${company}* ⚡\n\nOlá, *${clientName}*! Somente hoje estamos com vagas/unidades promocionais com condição diferenciada.\n\nResponda *EU QUERO* para garantir o seu!`,
+          PERSONALIZADA: `Olá, *${clientName}*! Aqui é da *${company}*.\n\nPassando para compartilhar uma novidade especial com você. Quando puder, me chama aqui!`,
+        };
+
+        document.getElementById('offer-message-text').value = templates[tpl] || templates.QUITACAO;
+      }
+
+      // Controle de Modais
+      function openModal(id) {
+        document.getElementById(id).classList.remove('hidden');
+      }
+      function closeModal(id) {
+        document.getElementById(id).classList.add('hidden');
+      }
+
+      function openAuthModal(mode = 'signup') {
+        const tabsBar = document.getElementById('auth-tabs-bar');
+        const signupForm = document.getElementById('signup-form');
+        const loginForm = document.getElementById('login-form');
+        const payBox = document.getElementById('payment-step-box');
+        const title = document.getElementById('auth-modal-title');
+
+        tabsBar.classList.remove('hidden');
+        signupForm.classList.add('hidden');
+        loginForm.classList.add('hidden');
+        payBox.classList.add('hidden');
+
+        if (mode === 'login') {
+          title.textContent = 'Entrar no Painel';
+          loginForm.classList.remove('hidden');
+          document.getElementById('auth-tab-login').className = 'py-2 rounded-lg text-xs font-extrabold bg-white text-slate-900 shadow-xs cursor-pointer';
+          document.getElementById('auth-tab-signup').className = 'py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer';
+        } else if (mode === 'payment') {
+          tabsBar.classList.add('hidden');
+          payBox.classList.remove('hidden');
+          title.textContent = 'Assinatura Mensal R$ 29,90';
+          document.getElementById('pay-step-holder').textContent = (appState.user && appState.user.nome) || 'Titular';
+          document.getElementById('pay-step-company').textContent = (appState.user && appState.user.empresa) || 'Empresa';
+          document.getElementById('checkout-external-url').value = appState.checkoutUrl || '';
+        } else {
+          title.textContent = 'Criar Conta • R$ 29,90/mês';
+          signupForm.classList.remove('hidden');
+          document.getElementById('auth-tab-signup').className = 'py-2 rounded-lg text-xs font-extrabold bg-white text-slate-900 shadow-xs cursor-pointer';
+          document.getElementById('auth-tab-login').className = 'py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer';
+        }
+
+        openModal('auth-modal');
+      }
+
+      // Renderizar Segmentos da Landing
+      function renderSegments(filterCat = 'ALL') {
+        const grid = document.getElementById('segments-grid');
+        const list = filterCat === 'ALL' ? SEGMENTS_DATA : SEGMENTS_DATA.filter((s) => s.cat === filterCat);
+        grid.innerHTML = list.map((s) => `
+          <div class="p-5 rounded-2xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:shadow-md transition space-y-2">
+            <div class="text-sm font-extrabold text-slate-900">${escapeHtml(s.title)}</div>
+            <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(s.desc)}</p>
+          </div>
+        `).join('');
+      }
+
+      // Simulação da Aba 2 (WhatsApp) na Landing
+      function updateLandingWhatsappSim() {
+        const paid = Math.max(0, Number(document.getElementById('sim-wpp-paid-input').value) || 0);
+        const total = 450;
+        const rem = Math.max(0, total - paid);
+        document.getElementById('sim-wpp-message-box').textContent =
+          `Olá, *Camila (Clínica Bella Vita)*!\n\n` +
+          `📌 *Serviço:* Pacote Mensal Presença Digital\n` +
+          `💰 *Valor Total:* ${formatBRL(total)}\n` +
+          `✅ *Já Pago:* ${formatBRL(paid)}\n` +
+          `⏳ *Saldo Restante:* ${formatBRL(rem)}\n\n` +
+          `⚡ *Chave Pix:* pix@suaempresa.com.br`;
+      }
+
+      // Bind de Eventos
+      function bindAllEvents() {
+        // Fechar modais
+        document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+          btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+        });
+
+        // Navegação Superior
+        document.getElementById('brand-home-btn').addEventListener('click', () => renderApp());
+        document.getElementById('nav-tutorial-btn').addEventListener('click', () => openModal('tutorial-modal'));
+        document.getElementById('nav-socials-btn').addEventListener('click', () => {
+          document.getElementById('soc-instagram').value = appState.socials.instagram || '';
+          document.getElementById('soc-tiktok').value = appState.socials.tiktok || '';
+          document.getElementById('soc-facebook').value = appState.socials.facebook || '';
+          document.getElementById('soc-website').value = appState.socials.website || '';
+          const comp = (appState.user && appState.user.empresa) || 'Nossa Empresa';
+          document.getElementById('soc-bio-output').value =
+            `✨ ${comp} — Atendimento rápido e pagamento facilitado via Pix ou Cartão! Peça seu orçamento pelo WhatsApp 👇`;
+          openModal('socials-modal');
+        });
+        document.getElementById('btn-dash-socials').addEventListener('click', () => {
+          document.getElementById('nav-socials-btn').click();
+        });
+
+        // Botões Demo / Login / Cadastro
+        ['header-demo-btn', 'hero-demo-btn', 'cta-demo-btn', 'modal-demo-login-btn', 'login-demo-btn', 'preview-open-full-btn'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener('click', loginWithDemoAccount);
+        });
+
+        ['header-login-btn', 'hero-login-btn'].forEach((id) => {
+          document.getElementById(id).addEventListener('click', () => openAuthModal('login'));
+        });
+
+        ['header-signup-btn', 'hero-signup-btn', 'card-pay-now-btn', 'cta-signup-btn'].forEach((id) => {
+          document.getElementById(id).addEventListener('click', () => openAuthModal('signup'));
+        });
+
+        document.getElementById('auth-tab-signup').addEventListener('click', () => openAuthModal('signup'));
+        document.getElementById('auth-tab-login').addEventListener('click', () => openAuthModal('login'));
+
+        // Ativar / Pagar Plano quando já logado
+        ['header-activate-btn', 'dash-pay-activate-btn', 'header-renew-btn', 'dash-renew-plan-btn'].forEach((id) => {
+          document.getElementById(id).addEventListener('click', () => openAuthModal('payment'));
+        });
+
+        // Sair
+        document.getElementById('header-logout-btn').addEventListener('click', () => {
+          appState.loggedIn = false;
+          saveAll();
+          renderApp();
+          showToast('Você saiu da conta.');
+        });
+
+        // Submit Cadastro -> Salva conta (ainda não paga) e avança para etapa de pagamento R$ 29,90
+        document.getElementById('signup-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          appState.user = {
+            nome: document.getElementById('reg-name').value.trim(),
+            empresa: document.getElementById('reg-company').value.trim(),
+            email: document.getElementById('reg-email').value.trim(),
+            whatsapp: document.getElementById('reg-whatsapp').value.trim(),
+            pix: document.getElementById('reg-pix').value.trim(),
+            senha: document.getElementById('reg-password').value,
+            planoAtivo: false,
+            dataPagamento: '',
+            proximoVencimento: '',
+          };
+          appState.loggedIn = true;
+          saveAll();
+          renderApp();
+          openAuthModal('payment');
+          showToast('Cadastro criado! Conclua a ativação de R$ 29,90.');
+        });
+
+        // Submit Login
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const email = document.getElementById('login-email').value.trim().toLowerCase();
+          if (appState.user && appState.user.email.toLowerCase() === email) {
+            appState.loggedIn = true;
+            saveAll();
+            closeModal('auth-modal');
+            renderApp();
+            showToast(`Bem-vindo(a) de volta, ${appState.user.nome}!`);
+          } else {
+            showToast('Conta não encontrada neste navegador. Crie sua conta ou use a Demo.', 'warning');
+          }
+        });
+
+        // Salvar URL externa de checkout
+        document.getElementById('save-checkout-url-btn').addEventListener('click', () => {
+          appState.checkoutUrl = document.getElementById('checkout-external-url').value.trim();
+          saveAll();
+          showToast('Link de checkout salvo!');
+        });
+
+        // Botão Pagar R$ 29,90 Agora (abre link externo se configurado)
+        document.getElementById('btn-external-pay').addEventListener('click', () => {
+          const url = (document.getElementById('checkout-external-url').value || appState.checkoutUrl || '').trim();
+          if (url) {
+            window.open(url, '_blank', 'noopener,noreferrer');
+            showToast('Checkout aberto! Após pagar, clique em "Já paguei / Liberar Acesso Agora".');
+          } else {
+            showToast('Nenhum link externo configurado. Clique em "Já paguei / Liberar Acesso Agora" para ativar.', 'warning');
+          }
+        });
+
+        // Botão Confirmação: Já paguei / Liberar Acesso Agora -> grava planoAtivo=true e +30 dias
+        document.getElementById('btn-confirm-paid-unlock').addEventListener('click', () => {
+          if (!appState.user) return;
+          const today = new Date().toISOString().split('T')[0];
+          const nextDue = addDaysISO(30);
+          appState.user.planoAtivo = true;
+          appState.user.dataPagamento = today;
+          appState.user.proximoVencimento = nextDue;
+          appState.loggedIn = true;
+          saveAll();
+          closeModal('auth-modal');
+          renderApp();
+          showToast(`Plano Ativo! ${appState.user.nome} (${appState.user.empresa}) • Vence em ${formatDateBR(nextDue)}`);
+        });
+
+        // Salvar Chave Pix / Link no painel
+        document.getElementById('dash-save-pix-btn').addEventListener('click', () => {
+          if (!appState.user) return;
+          appState.user.pix = document.getElementById('dash-pix-input').value.trim();
+          saveAll();
+          showToast('Chave Pix / Link atualizado!');
+        });
+
+        // Nova Cobrança
+        document.getElementById('new-charge-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nova = {
+            id: `chg-${Date.now()}`,
+            cliente: document.getElementById('charge-client-name').value.trim(),
+            whatsapp: document.getElementById('charge-client-whatsapp').value.trim(),
+            descricao: document.getElementById('charge-description').value.trim(),
+            valorTotal: parseFloat(document.getElementById('charge-amount').value) || 0,
+            valorPago: 0,
+            vencimento: document.getElementById('charge-due-date').value,
+            obs: '',
+          };
+          appState.charges.unshift(nova);
+          saveAll();
+          renderDashboardCharges();
+          e.target.reset();
+          document.getElementById('charge-due-date').value = addDaysISO(7);
+          showToast(`Cobrança de ${nova.cliente} registrada!`);
+        });
+
+        // Filtros e Busca de Cobranças
+        document.querySelectorAll('.charge-filter-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            appState.chargeFilter = btn.dataset.filter;
+            document.querySelectorAll('.charge-filter-btn').forEach((b) => {
+              b.className = b.dataset.filter === appState.chargeFilter
+                ? 'charge-filter-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 text-white cursor-pointer'
+                : 'charge-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+            });
+            renderDashboardCharges();
+          });
+        });
+
+        document.getElementById('charge-search-input').addEventListener('input', (e) => {
+          appState.chargeSearch = e.target.value;
+          renderDashboardCharges();
+        });
+
+        // Modal Parcial & Parcelamento
+        document.getElementById('partial-add-entry').addEventListener('input', (e) => {
+          const item = appState.charges.find((x) => x.id === appState.editingPartialId);
+          if (!item) return;
+          const add = parseFloat(e.target.value) || 0;
+          const nextPaid = Math.min(Number(item.valorTotal), (Number(item.valorPago) || 0) + add);
+          document.getElementById('partial-total-paid-input').value = nextPaid.toFixed(2);
+        });
+
+        document.getElementById('btn-save-partial-modal').addEventListener('click', () => {
+          const item = appState.charges.find((x) => x.id === appState.editingPartialId);
+          if (!item) return;
+          item.valorPago = Math.min(Number(item.valorTotal), Math.max(0, parseFloat(document.getElementById('partial-total-paid-input').value) || 0));
+          item.obs = document.getElementById('partial-notes-input').value.trim();
+          saveAll();
+          closeModal('partial-modal');
+          renderDashboardCharges();
+          showToast('Recebimento e observações atualizados!');
+        });
+
+        document.getElementById('btn-split-remaining').addEventListener('click', () => {
+          const item = appState.charges.find((x) => x.id === appState.editingPartialId);
+          if (!item) return;
+          const paidNow = Math.min(Number(item.valorTotal), Math.max(0, parseFloat(document.getElementById('partial-total-paid-input').value) || 0));
+          const rem = Math.max(0, Number(item.valorTotal) - paidNow);
+          const count = parseInt(document.getElementById('split-installments-count').value, 10) || 2;
+          if (rem <= 0) {
+            showToast('Não há saldo restante para parcelar.', 'warning');
+            return;
+          }
+
+          // Atualiza cobrança original para o valor já pago (ou remove se zero)
+          if (paidNow > 0) {
+            item.valorTotal = paidNow;
+            item.valorPago = paidNow;
+            item.obs = `${item.obs ? item.obs + ' | ' : ''}Entrada quitada; saldo dividido em ${count}x.`;
+          } else {
+            appState.charges = appState.charges.filter((x) => x.id !== item.id);
+          }
+
+          const each = Number((rem / count).toFixed(2));
+          for (let i = 1; i <= count; i++) {
+            const val = i === count ? Number((rem - each * (count - 1)).toFixed(2)) : each;
+            appState.charges.unshift({
+              id: `chg-${Date.now()}-${i}`,
+              cliente: item.cliente,
+              whatsapp: item.whatsapp,
+              descricao: `${item.descricao} (Parcela ${i}/${count})`,
+              valorTotal: val,
+              valorPago: 0,
+              vencimento: addDaysISO(30 * i, item.vencimento),
+              obs: `Parcela ${i} de ${count}`,
+            });
+          }
+
+          saveAll();
+          closeModal('partial-modal');
+          renderDashboardCharges();
+          showToast(`Saldo restante dividido em ${count}x parcelas mensais!`);
+        });
+
+        // Catálogo & Página Pública
+        document.getElementById('btn-open-catalog-modal').addEventListener('click', () => {
+          renderCatalogModal();
+          openModal('catalog-modal');
+        });
+
+        document.getElementById('catalog-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          appState.catalog.unshift({
+            id: `cat-${Date.now()}`,
+            tipo: document.getElementById('cat-type').value,
+            nome: document.getElementById('cat-name').value.trim(),
+            preco: parseFloat(document.getElementById('cat-price').value) || 0,
+            custo: parseFloat(document.getElementById('cat-cost').value) || 0,
+            estoque: parseInt(document.getElementById('cat-stock').value, 10) || 0,
+            link: document.getElementById('cat-link').value.trim(),
+          });
+          saveAll();
+          renderCatalogModal();
+          e.target.reset();
+          showToast('Item adicionado ao catálogo!');
+        });
+
+        document.getElementById('pub-qty-input').addEventListener('input', (e) => {
+          if (!appState.activePublicItem) return;
+          const q = Math.max(1, parseInt(e.target.value, 10) || 1);
+          document.getElementById('pub-total-price').textContent = formatBRL(appState.activePublicItem.preco * q);
+        });
+
+        document.getElementById('pub-copy-pix-btn').addEventListener('click', () => {
+          copyText(document.getElementById('pub-pix-key').textContent, 'Chave Pix / Link copiado!');
+        });
+
+        document.getElementById('pub-order-whatsapp-btn').addEventListener('click', () => {
+          if (!appState.activePublicItem) return;
+          const q = Math.max(1, parseInt(document.getElementById('pub-qty-input').value, 10) || 1);
+          const total = appState.activePublicItem.preco * q;
+          const msg = `Olá! Gostaria de confirmar o pedido:\n• *Item:* ${appState.activePublicItem.nome}\n• *Quantidade:* ${q}x\n• *Total:* ${formatBRL(total)}`;
+          const phone = String((appState.user && appState.user.whatsapp) || '').replace(/\D/g, '');
+          const url = phone ? `https://wa.me/55${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+          window.open(url, '_blank', 'noopener,noreferrer');
+        });
+
+        // Ofertas
+        document.getElementById('btn-open-offers-modal').addEventListener('click', () => {
+          const sel = document.getElementById('offer-client-select');
+          sel.innerHTML = '<option value="">Cliente avulso / Todos</option>' +
+            appState.charges.map((c) => `<option value="${c.id}">${escapeHtml(c.cliente)}</option>`).join('');
+          updateOfferPreview();
+          openModal('offers-modal');
+        });
+        document.getElementById('offer-client-select').addEventListener('change', updateOfferPreview);
+        document.getElementById('offer-template-select').addEventListener('change', updateOfferPreview);
+        document.getElementById('btn-copy-offer').addEventListener('click', () => {
+          copyText(document.getElementById('offer-message-text').value, 'Oferta copiada!');
+        });
+        document.getElementById('btn-send-offer-wpp').addEventListener('click', () => {
+          const clientId = document.getElementById('offer-client-select').value;
+          const clientObj = appState.charges.find((c) => c.id === clientId);
+          const phone = clientObj ? String(clientObj.whatsapp || '').replace(/\D/g, '') : '';
+          const msg = document.getElementById('offer-message-text').value;
+          const url = phone ? `https://wa.me/55${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+          window.open(url, '_blank', 'noopener,noreferrer');
+        });
+
+        // Redes Sociais
+        document.getElementById('btn-save-socials').addEventListener('click', () => {
+          appState.socials = {
+            instagram: document.getElementById('soc-instagram').value.trim(),
+            tiktok: document.getElementById('soc-tiktok').value.trim(),
+            facebook: document.getElementById('soc-facebook').value.trim(),
+            website: document.getElementById('soc-website').value.trim(),
+          };
+          saveAll();
+          showToast('Redes sociais salvas!');
+        });
+        document.getElementById('btn-copy-bio').addEventListener('click', () => {
+          copyText(document.getElementById('soc-bio-output').value, 'Texto da Bio copiado!');
+        });
+
+        // Pré-visualização Interativa da Landing (3 Abas)
+        document.querySelectorAll('.preview-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tab = btn.dataset.previewTab;
+            document.querySelectorAll('.preview-tab-btn').forEach((b) => {
+              b.className = b.dataset.previewTab === tab
+                ? 'preview-tab-btn py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-slate-900 shadow-sm text-left transition cursor-pointer'
+                : 'preview-tab-btn py-3 px-4 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 text-left transition cursor-pointer';
+            });
+            [1, 2, 3].forEach((n) => {
+              document.getElementById(`preview-tab-content-${n}`).classList.toggle('hidden', String(n) !== tab);
+            });
+          });
+        });
+
+        document.getElementById('sim-partial-btn').addEventListener('click', () => {
+          appState.simReceived += 150;
+          appState.simPending = Math.max(0, appState.simPending - 150);
+          document.getElementById('sim-kpi-received').textContent = formatBRL(appState.simReceived);
+          document.getElementById('sim-kpi-pending').textContent = formatBRL(appState.simPending);
+          showToast('Simulação: Entrada de R$ 150,00 registrada!');
+        });
+
+        document.getElementById('sim-wpp-paid-input').addEventListener('input', updateLandingWhatsappSim);
+
+        // Filtros de Segmentos
+        document.querySelectorAll('.seg-filter-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const seg = btn.dataset.seg;
+            document.querySelectorAll('.seg-filter-btn').forEach((b) => {
+              b.className = b.dataset.seg === seg
+                ? 'seg-filter-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-900 text-white cursor-pointer'
+                : 'seg-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+            });
+            renderSegments(seg);
+          });
+        });
+      }
+
+      // Inicialização
+      loadAll();
+      document.getElementById('charge-due-date').value = addDaysISO(7);
+      renderSegments('ALL');
+      updateLandingWhatsappSim();
+      bindAllEvents();
+      renderApp();
+    })();
+  </script>
+</body>
+</html>
